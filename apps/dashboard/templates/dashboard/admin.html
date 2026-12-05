@@ -53,9 +53,9 @@
   <section class="panel" aria-labelledby="activity-heading">
     <h2 id="activity-heading">Recent borrowing activity</h2>
     {% if activity %}
-      <table><thead><tr><th scope="col">Checkout date</th><th scope="col">Loans issued</th></tr></thead>
+      <div class="table-scroll"><table><thead><tr><th scope="col">Checkout date</th><th scope="col">Loans issued</th></tr></thead>
         <tbody>{% for day in activity %}<tr><td>{{ day.day }}</td><td>{{ day.issued }}</td></tr>{% endfor %}</tbody>
-      </table>
+      </table></div>
     {% else %}<p>No loans have been issued in the last 30 days.</p>{% endif %}
   </section>
 

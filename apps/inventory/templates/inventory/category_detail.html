@@ -1,11 +1,16 @@
 {% extends "base.html" %}
 {% block title %}{{ category.name }} | Category{% endblock %}
 {% block content %}
-<h1>{{ category.name }}</h1>
-<p>{{ category.description|default:"No description provided."|linebreaksbr }}</p>
-<h2>Equipment in this category</h2>
-<ul>{% for item in category.equipment.all %}<li><a href="{% url 'inventory:equipment-detail' item.pk %}">{{ item.name }} ({{ item.asset_number }})</a></li>{% empty %}<li>No equipment in this category.</li>{% endfor %}</ul>
-{% if user.role == "ADMIN" or user.role == "STAFF" %}<p><a href="{% url 'inventory:category-update' category.pk %}">Edit category</a></p>{% endif %}
-{% if user.role == "ADMIN" %}<p><a href="{% url 'inventory:category-delete' category.pk %}">Delete category</a></p>{% endif %}
+<header class="page-heading"><div><p class="eyebrow">Equipment category</p><h1>{{ category.name }}</h1></div>
+  <div class="button-row">
+    {% if user.role == "ADMIN" or user.role == "STAFF" %}<a class="button" href="{% url 'inventory:category-update' category.pk %}">Edit category</a>{% endif %}
+    {% if user.role == "ADMIN" %}<a class="button button-danger" href="{% url 'inventory:category-delete' category.pk %}">Delete</a>{% endif %}
+  </div>
+</header>
+<section class="content-card"><h2>About this category</h2><p>{{ category.description|default:"No description provided."|linebreaksbr }}</p></section>
+<section class="panel" aria-labelledby="category-items-heading">
+  <h2 id="category-items-heading">Equipment in this category</h2>
+  <ul>{% for item in category.equipment.all %}<li><a href="{% url 'inventory:equipment-detail' item.pk %}">{{ item.name }} ({{ item.asset_number }})</a></li>{% empty %}<li class="empty-state">No equipment in this category.</li>{% endfor %}</ul>
+</section>
 <p><a href="{% url 'inventory:category-list' %}">Back to categories</a></p>
 {% endblock %}

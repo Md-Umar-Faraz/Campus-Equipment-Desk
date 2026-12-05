@@ -1,16 +1,22 @@
 {% extends "base.html" %}
 {% block title %}{{ equipment.name }} | Equipment{% endblock %}
 {% block content %}
-<h1>{{ equipment.name }}</h1>
-<dl>
-  <dt>Asset number</dt><dd>{{ equipment.asset_number }}</dd>
-  <dt>Category</dt><dd><a href="{% url 'inventory:category-detail' equipment.category_id %}">{{ equipment.category.name }}</a></dd>
-  <dt>Availability</dt><dd>{{ equipment.get_availability_status_display }}</dd>
-  <dt>Condition</dt><dd>{{ equipment.get_condition_display }}</dd>
-  <dt>Description</dt><dd>{{ equipment.description|default:"No description provided."|linebreaksbr }}</dd>
-  <dt>Last updated</dt><dd>{{ equipment.updated_at }}</dd>
-</dl>
-{% if user.role == "ADMIN" or user.role == "STAFF" %}<p><a href="{% url 'inventory:equipment-update' equipment.pk %}">Edit equipment</a></p>{% endif %}
-{% if user.role == "ADMIN" %}<p><a href="{% url 'inventory:equipment-delete' equipment.pk %}">Delete equipment</a></p>{% endif %}
+<header class="page-heading">
+  <div><p class="eyebrow">Equipment details</p><h1>{{ equipment.name }}</h1><p class="muted">Asset {{ equipment.asset_number }}</p></div>
+  <div class="button-row">
+    {% if user.role == "ADMIN" or user.role == "STAFF" %}<a class="button" href="{% url 'inventory:equipment-update' equipment.pk %}">Edit equipment</a>{% endif %}
+    {% if user.role == "ADMIN" %}<a class="button button-danger" href="{% url 'inventory:equipment-delete' equipment.pk %}">Delete</a>{% endif %}
+  </div>
+</header>
+<section class="content-card" aria-label="Equipment information">
+  <dl class="detail-list">
+    <dt>Asset number</dt><dd>{{ equipment.asset_number }}</dd>
+    <dt>Category</dt><dd><a href="{% url 'inventory:category-detail' equipment.category_id %}">{{ equipment.category.name }}</a></dd>
+    <dt>Availability</dt><dd><span class="badge {% if equipment.availability_status == 'AVAILABLE' %}badge-available{% else %}badge-unavailable{% endif %}">{{ equipment.get_availability_status_display }}</span></dd>
+    <dt>Condition</dt><dd><span class="badge">{{ equipment.get_condition_display }}</span></dd>
+    <dt>Description</dt><dd>{{ equipment.description|default:"No description provided."|linebreaksbr }}</dd>
+    <dt>Last updated</dt><dd>{{ equipment.updated_at }}</dd>
+  </dl>
+</section>
 <p><a href="{% url 'inventory:equipment-list' %}">Back to equipment</a></p>
 {% endblock %}

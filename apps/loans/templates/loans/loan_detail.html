@@ -1,19 +1,19 @@
 {% extends "base.html" %}
 {% block title %}Loan {{ loan.pk }} | Campus Equipment Desk{% endblock %}
 {% block content %}
-<h1>Loan record</h1>
-<dl>
+<header class="page-heading"><div><p class="eyebrow">Loan record</p><h1>Loan #{{ loan.pk }}</h1><p class="muted">Checkout and return information for this loan.</p></div></header>
+<section class="content-card"><dl class="detail-list">
   <dt>Borrower</dt>
   <dd>{{ loan.borrower.get_full_name|default:loan.borrower.username }} ({{ loan.borrower.email }})</dd>
   <dt>Equipment</dt>
   <dd><a href="{% url 'inventory:equipment-detail' loan.equipment_id %}">{{ loan.equipment.name }} ({{ loan.equipment.asset_number }})</a></dd>
   <dt>Checked out</dt><dd>{{ loan.checkout_date }}</dd>
   <dt>Due</dt><dd>{{ loan.due_date }}</dd>
-  <dt>Returned</dt><dd>{{ loan.return_date|default:"—" }}</dd>
-  <dt>Status</dt><dd>{% if loan.is_overdue %}<strong>Overdue</strong>{% else %}{{ loan.get_status_display }}{% endif %}</dd>
-</dl>
+  <dt>Returned</dt><dd>{{ loan.return_date|default:"&mdash;" }}</dd>
+  <dt>Status</dt><dd>{% if loan.is_overdue %}<span class="badge badge-overdue">Overdue</span>{% elif loan.status == "RETURNED" %}<span class="badge badge-returned">{{ loan.get_status_display }}</span>{% else %}<span class="badge badge-active">{{ loan.get_status_display }}</span>{% endif %}</dd>
+</dl></section>
 {% if user.role == "ADMIN" or user.role == "STAFF" %}
-  {% if loan.status == "ACTIVE" %}<p><a href="{% url 'loans:loan-return' loan.pk %}">Process return</a></p>{% endif %}
+  {% if loan.status == "ACTIVE" %}<p><a class="button" href="{% url 'loans:loan-return' loan.pk %}">Process return</a></p>{% endif %}
 {% endif %}
 <p><a href="{% url 'loans:loan-list' %}">Back to loans</a></p>
 {% endblock %}

@@ -1,19 +1,18 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Create borrower account</title>
-</head>
-<body>
-  <main>
-    <h1>Create borrower account</h1>
+{% extends "base.html" %}
+{% block title %}Create borrower account | Campus Equipment Desk{% endblock %}
+{% block content %}
+<div class="auth-layout">
+  <section class="auth-card" aria-labelledby="register-heading">
+    <p class="eyebrow">Borrower access</p>
+    <h1 id="register-heading">Create your account</h1>
+    <p class="auth-intro">Register to browse equipment and keep track of your loans.</p>
     <form method="post">
       {% csrf_token %}
+      {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
       {{ form.as_p }}
-      <button type="submit">Register</button>
+      <button type="submit">Create account</button>
     </form>
-    <p><a href="{% url 'accounts:login' %}">Sign in</a></p>
-  </main>
-</body>
-</html>
+    <p>Already registered? <a href="{% url 'accounts:login' %}">Sign in</a></p>
+  </section>
+</div>
+{% endblock %}

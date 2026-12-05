@@ -1,17 +1,17 @@
 {% extends "base.html" %}
 {% block title %}{% if category %}Edit category{% else %}Add category{% endif %}{% endblock %}
 {% block content %}
-<h1>{% if category %}Edit category{% else %}Add category{% endif %}</h1>
-<form method="post">
+<header class="page-heading"><div><p class="eyebrow">Inventory</p><h1>{% if category %}Edit category{% else %}Add category{% endif %}</h1><p class="muted">Use a clear name that staff can recognize when cataloging equipment.</p></div></header>
+<form method="post" class="form-layout">
   {% csrf_token %}
   {% if form.non_field_errors %}<div role="alert">{{ form.non_field_errors }}</div>{% endif %}
   {% for field in form %}
-    <div>
+    <div class="form-field">
       {{ field.label_tag }} {{ field }}
-      {% if field.errors %}<div role="alert">{{ field.errors }}</div>{% endif %}
+      {% if field.errors %}<div class="field-errors" role="alert">{{ field.errors }}</div>{% endif %}
     </div>
   {% endfor %}
   <button type="submit">Save category</button>
 </form>
-<p><a href="{% if category %}{% url 'inventory:category-detail' category.pk %}{% else %}{% url 'inventory:category-list' %}{% endif %}">Cancel</a></p>
+<div class="button-row"><a class="button button-secondary" href="{% if category %}{% url 'inventory:category-detail' category.pk %}{% else %}{% url 'inventory:category-list' %}{% endif %}">Cancel</a></div>
 {% endblock %}

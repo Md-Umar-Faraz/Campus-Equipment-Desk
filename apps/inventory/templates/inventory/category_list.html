@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Equipment categories | Campus Equipment Desk{% endblock %}
 {% block content %}
-<h1>Equipment categories</h1>
-{% if user.role == "ADMIN" or user.role == "STAFF" %}<p><a href="{% url 'inventory:category-create' %}">Add category</a></p>{% endif %}
+<header class="page-heading"><div><p class="eyebrow">Inventory</p><h1>Equipment categories</h1><p class="muted">Browse equipment grouped by category.</p></div>
+{% if user.role == "ADMIN" or user.role == "STAFF" %}<a class="button" href="{% url 'inventory:category-create' %}">Add category</a>{% endif %}</header>
 {% if categories %}
-  <ul>
-  {% for category in categories %}
-    <li><a href="{% url 'inventory:category-detail' category.pk %}">{{ category.name }}</a> ({{ category.equipment_count }} equipment items)</li>
-  {% endfor %}
-  </ul>
-{% else %}<p>No categories have been created.</p>{% endif %}
+  <div class="table-scroll"><table>
+    <caption>Equipment category list</caption>
+    <thead><tr><th scope="col">Category</th><th scope="col">Equipment items</th></tr></thead>
+    <tbody>{% for category in categories %}<tr><th scope="row"><a href="{% url 'inventory:category-detail' category.pk %}">{{ category.name }}</a></th><td>{{ category.equipment_count }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+{% else %}<p class="empty-state">No categories have been created yet.</p>{% endif %}
 {% endblock %}

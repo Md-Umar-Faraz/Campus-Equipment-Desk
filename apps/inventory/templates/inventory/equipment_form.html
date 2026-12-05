@@ -1,18 +1,18 @@
 {% extends "base.html" %}
 {% block title %}{% if equipment %}Edit equipment{% else %}Add equipment{% endif %}{% endblock %}
 {% block content %}
-<h1>{% if equipment %}Edit equipment{% else %}Add equipment{% endif %}</h1>
-<form method="post">
+<header class="page-heading"><div><p class="eyebrow">Inventory</p><h1>{% if equipment %}Edit equipment{% else %}Add equipment{% endif %}</h1><p class="muted">Record the identifying details and current condition for this asset.</p></div></header>
+<form method="post" class="form-layout">
   {% csrf_token %}
   {% if form.non_field_errors %}<div role="alert">{{ form.non_field_errors }}</div>{% endif %}
   {% for field in form %}
-    <div>
+    <div class="form-field">
       {{ field.label_tag }} {{ field }}
-      {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
-      {% if field.errors %}<div role="alert">{{ field.errors }}</div>{% endif %}
+      {% if field.help_text %}<small class="help-text">{{ field.help_text }}</small>{% endif %}
+      {% if field.errors %}<div class="field-errors" role="alert">{{ field.errors }}</div>{% endif %}
     </div>
   {% endfor %}
   <button type="submit">Save equipment</button>
 </form>
-<p><a href="{% if equipment %}{% url 'inventory:equipment-detail' equipment.pk %}{% else %}{% url 'inventory:equipment-list' %}{% endif %}">Cancel</a></p>
+<div class="button-row"><a class="button button-secondary" href="{% if equipment %}{% url 'inventory:equipment-detail' equipment.pk %}{% else %}{% url 'inventory:equipment-list' %}{% endif %}">Cancel</a></div>
 {% endblock %}

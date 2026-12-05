@@ -1,40 +1,43 @@
 {% extends "base.html" %}
 {% block title %}Equipment catalog | Campus Equipment Desk{% endblock %}
 {% block content %}
-<h1>Equipment catalog</h1>
-<form method="get" role="search" aria-label="Search and filter equipment">
-  {{ filter_form.search.label_tag }} {{ filter_form.search }}
-  {{ filter_form.category.label_tag }} {{ filter_form.category }}
-  {{ filter_form.availability_status.label_tag }} {{ filter_form.availability_status }}
-  {{ filter_form.condition.label_tag }} {{ filter_form.condition }}
-  {% if filter_form.errors %}<div role="alert">{{ filter_form.errors }}</div>{% endif %}
+<header class="page-heading">
+  <div><p class="eyebrow">Inventory</p><h1>Equipment catalog</h1><p class="muted">Find equipment by name, asset number, category, availability, or condition.</p></div>
+  {% if user.role == "ADMIN" or user.role == "STAFF" %}<a class="button" href="{% url 'inventory:equipment-create' %}">Add equipment</a>{% endif %}
+</header>
+<form method="get" class="filter-form" role="search" aria-label="Search and filter equipment">
+  <div>{{ filter_form.search.label_tag }} {{ filter_form.search }}</div>
+  <div>{{ filter_form.category.label_tag }} {{ filter_form.category }}</div>
+  <div>{{ filter_form.availability_status.label_tag }} {{ filter_form.availability_status }}</div>
+  <div>{{ filter_form.condition.label_tag }} {{ filter_form.condition }}</div>
+  {% if filter_form.errors %}<div class="form-errors" role="alert">{{ filter_form.errors }}</div>{% endif %}
   <button type="submit">Apply filters</button>
-  <a href="{% url 'inventory:equipment-list' %}">Clear</a>
+  <a class="button button-secondary" href="{% url 'inventory:equipment-list' %}">Clear</a>
 </form>
 {% if equipment_list %}
-  <table>
-    <caption>Equipment matching the selected filters</caption>
-    <thead><tr><th scope="col">Name</th><th scope="col">Asset number</th><th scope="col">Category</th><th scope="col">Availability</th><th scope="col">Condition</th></tr></thead>
-    <tbody>
-    {% for item in equipment_list %}
-      <tr>
-        <th scope="row"><a href="{% url 'inventory:equipment-detail' item.pk %}">{{ item.name }}</a></th>
-        <td>{{ item.asset_number }}</td>
-        <td><a href="{% url 'inventory:category-detail' item.category_id %}">{{ item.category.name }}</a></td>
-        <td>{{ item.get_availability_status_display }}</td>
-        <td>{{ item.get_condition_display }}</td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
+  <div class="table-scroll"><table>
+      <caption>Equipment matching the selected filters</caption>
+      <thead><tr><th scope="col">Name</th><th scope="col">Asset number</th><th scope="col">Category</th><th scope="col">Availability</th><th scope="col">Condition</th></tr></thead>
+      <tbody>
+      {% for item in equipment_list %}
+        <tr>
+          <th scope="row"><a href="{% url 'inventory:equipment-detail' item.pk %}">{{ item.name }}</a></th>
+          <td>{{ item.asset_number }}</td>
+          <td><a href="{% url 'inventory:category-detail' item.category_id %}">{{ item.category.name }}</a></td>
+          <td><span class="badge {% if item.availability_status == 'AVAILABLE' %}badge-available{% else %}badge-unavailable{% endif %}">{{ item.get_availability_status_display }}</span></td>
+          <td><span class="badge">{{ item.get_condition_display }}</span></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
 {% else %}
-  <p>No equipment matches these filters.</p>
+  <p class="empty-state">No equipment matches these filters. Try clearing a filter or changing your search.</p>
 {% endif %}
 {% if is_paginated %}
-  <nav aria-label="Equipment pages">
-    {% if page_obj.has_previous %}<a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
-    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
-    {% if page_obj.has_next %}<a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+  <nav class="pagination" aria-label="Equipment pages">
+    {% if page_obj.has_previous %}<a class="button button-secondary" href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+    <span class="page-count">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a class="button button-secondary" href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>{% endif %}
   </nav>
 {% endif %}
 {% endblock %}

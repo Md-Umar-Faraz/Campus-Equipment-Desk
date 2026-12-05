@@ -1,21 +1,20 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sign in</title>
-</head>
-<body>
-  <main>
-    <h1>Sign in</h1>
-    {% if form.errors %}<p role="alert">Your username or password was incorrect.</p>{% endif %}
+{% extends "base.html" %}
+{% block title %}Sign in | Campus Equipment Desk{% endblock %}
+{% block content %}
+<div class="auth-layout">
+  <section class="auth-card" aria-labelledby="login-heading">
+    <p class="eyebrow">Welcome back</p>
+    <h1 id="login-heading">Sign in</h1>
+    <p class="auth-intro">Sign in to view equipment and manage your campus loans.</p>
+    {% if form.errors %}<p class="form-errors" role="alert">Your username or password was incorrect. Please try again.</p>{% endif %}
+    {% if form.non_field_errors %}<div class="form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
     <form method="post">
       {% csrf_token %}
       {{ form.as_p }}
       <input type="hidden" name="next" value="{{ next }}">
       <button type="submit">Sign in</button>
     </form>
-    <p><a href="{% url 'accounts:register' %}">Create a borrower account</a></p>
-  </main>
-</body>
-</html>
+    <p>New to the desk? <a href="{% url 'accounts:register' %}">Create a borrower account</a></p>
+  </section>
+</div>
+{% endblock %}

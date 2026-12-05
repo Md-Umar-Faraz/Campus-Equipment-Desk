@@ -1,17 +1,16 @@
 {% extends "base.html" %}
 {% block title %}Confirm equipment return | Campus Equipment Desk{% endblock %}
 {% block content %}
-<h1>Confirm equipment return</h1>
-<p>Record the return of {{ loan.equipment.name }} ({{ loan.equipment.asset_number }}) from
-  {{ loan.borrower.get_full_name|default:loan.borrower.username }}?</p>
+<header class="page-heading"><div><p class="eyebrow">Lending</p><h1>Confirm equipment return</h1></div></header>
+<section class="content-card"><p>Record the return of <strong>{{ loan.equipment.name }}</strong> ({{ loan.equipment.asset_number }}) from {{ loan.borrower.get_full_name|default:loan.borrower.username }}?</p><p>This will close the active loan and make the equipment available again.</p></section>
 {% if loan.status == "RETURNED" %}
-  <p>This loan has already been returned.</p>
-  <p><a href="{% url 'loans:loan-detail' loan.pk %}">Back to loan</a></p>
+  <p class="empty-state">This loan has already been returned.</p>
+  <p><a class="button button-secondary" href="{% url 'loans:loan-detail' loan.pk %}">Back to loan</a></p>
 {% else %}
-  <form method="post">
+  <form method="post" class="button-row">
     {% csrf_token %}
     <button type="submit">Confirm return</button>
-    <a href="{% url 'loans:loan-detail' loan.pk %}">Cancel</a>
+    <a class="button button-secondary" href="{% url 'loans:loan-detail' loan.pk %}">Cancel</a>
   </form>
 {% endif %}
 {% endblock %}

@@ -1,18 +1,19 @@
 {% extends "base.html" %}
 {% block title %}Issue equipment | Campus Equipment Desk{% endblock %}
 {% block content %}
-<h1>Issue equipment</h1>
-<p>Only active borrower accounts and currently available equipment are listed.</p>
-<form method="post">
+<header class="page-heading"><div><p class="eyebrow">Lending</p><h1>Issue equipment</h1><p class="muted">Assign an available asset to an active borrower and set its due date.</p></div></header>
+<section class="content-card"><p>Only active borrower accounts and currently available equipment are listed.</p></section>
+<form method="post" class="form-layout">
   {% csrf_token %}
   {% if form.non_field_errors %}<div role="alert">{{ form.non_field_errors }}</div>{% endif %}
   {% for field in form %}
-    <div>
+    <div class="form-field">
       {{ field.label_tag }} {{ field }}
-      {% if field.errors %}<div role="alert">{{ field.errors }}</div>{% endif %}
+      {% if field.help_text %}<small class="help-text">{{ field.help_text }}</small>{% endif %}
+      {% if field.errors %}<div class="field-errors" role="alert">{{ field.errors }}</div>{% endif %}
     </div>
   {% endfor %}
   <button type="submit">Confirm checkout</button>
-  <a href="{% url 'loans:loan-list' %}">Cancel</a>
+  <a class="button button-secondary" href="{% url 'loans:loan-list' %}">Cancel</a>
 </form>
 {% endblock %}

@@ -2,14 +2,14 @@
 {% block title %}Loan reports | Campus Equipment Desk{% endblock %}
 {% block content %}
 <section class="dashboard">
-  <h1>Loan reports</h1>
+  <header class="page-heading"><div><p class="eyebrow">Reporting</p><h1>Loan reports</h1><p class="muted">Filter borrowing records by checkout date, status, borrower, and equipment.</p></div></header>
   <form method="get" class="filter-form">
     {% for field in filter_form %}
       <div>{{ field.label_tag }} {{ field }}{% if field.errors %}<div role="alert">{{ field.errors }}</div>{% endif %}</div>
     {% endfor %}
     {% if filter_form.non_field_errors %}<div role="alert">{{ filter_form.non_field_errors }}</div>{% endif %}
     <button type="submit">Apply filters</button>
-    <a href="{% url 'dashboard:loan-reports' %}">Clear</a>
+    <a class="button button-secondary" href="{% url 'dashboard:loan-reports' %}">Clear filters</a>
   </form>
 
   <div class="stat-grid">
@@ -37,7 +37,7 @@
             <td><a href="{% url 'loans:loan-detail' loan.pk %}">{{ loan.equipment.name }} ({{ loan.equipment.asset_number }})</a></td>
             <td>{{ loan.checkout_date }}</td><td>{{ loan.due_date }}</td>
             <td>{{ loan.return_date|default:"—" }}</td>
-            <td>{% if loan.is_overdue %}<strong>Overdue</strong>{% else %}{{ loan.get_status_display }}{% endif %}</td>
+            <td>{% if loan.is_overdue %}<span class="badge badge-overdue">Overdue</span>{% elif loan.status == "RETURNED" %}<span class="badge badge-returned">{{ loan.get_status_display }}</span>{% else %}<span class="badge badge-active">{{ loan.get_status_display }}</span>{% endif %}</td>
           </tr>
         {% endfor %}
         </tbody>
@@ -46,10 +46,10 @@
   {% else %}<p>No loans match the selected filters.</p>{% endif %}
 
   {% if is_paginated %}
-    <nav aria-label="Report pages">
-      {% if page_obj.has_previous %}<a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
-      <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
-      {% if page_obj.has_next %}<a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+    <nav class="pagination" aria-label="Report pages">
+      {% if page_obj.has_previous %}<a class="button button-secondary" href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+      <span class="page-count">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}<a class="button button-secondary" href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>{% endif %}
     </nav>
   {% endif %}
 </section>
