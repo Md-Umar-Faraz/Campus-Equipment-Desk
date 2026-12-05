@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{% if user.role == "BORROWER" %}My loans{% else %}Loans{% endif %} | Campus Equipment Desk{% endblock %}
+{% block content %}
+<h1>{% if user.role == "BORROWER" %}My loans{% else %}Loan records{% endif %}</h1>
+<form method="get" role="search" aria-label="Search and filter loans">
+  {{ filter_form.search.label_tag }} {{ filter_form.search }}
+  {{ filter_form.status.label_tag }} {{ filter_form.status }}
+  {% if filter_form.errors %}<div role="alert">{{ filter_form.errors }}</div>{% endif %}
+  <button type="submit">Apply filters</button>
+  <a href="{% url 'loans:loan-list' %}">Clear</a>
+</form>
+{% if loans %}
+  <table>
+    <caption>Borrowing records matching the selected filters</caption>
+    <thead><tr><th scope="col">Borrower</th><th scope="col">Equipment</th><th scope="col">Checked out</th><th scope="col">Due</th><th scope="col">Returned</th><th scope="col">Status</th></tr></thead>
+    <tbody>
+    {% for loan in loans %}
+      <tr>
+        <th scope="row"><a href="{% url 'loans:loan-detail' loan.pk %}">{{ loan.borrower.get_full_name|default:loan.borrower.username }}</a></th>
+        <td><a href="{% url 'loans:loan-detail' loan.pk %}">{{ loan.equipment.name }} ({{ loan.equipment.asset_number }})</a></td>
+        <td>{{ loan.checkout_date }}</td>
+        <td>{{ loan.due_date }}</td>
+        <td>{{ loan.return_date|default:"—" }}</td>
+        <td>{% if loan.is_overdue %}<strong>Overdue</strong>{% else %}{{ loan.get_status_display }}{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p>{% if user.role == "BORROWER" %}You have no loans matching these filters.{% else %}No loans match these filters.{% endif %}</p>
+{% endif %}
+{% if is_paginated %}
+  <nav aria-label="Loan pages">
+    {% if page_obj.has_previous %}<a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+  </nav>
+{% endif %}
+{% endblock %}

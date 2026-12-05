@@ -105,6 +105,13 @@ class InventoryViewsTests(TestCase):
                     200,
                 )
 
+    def test_unfiltered_equipment_list_includes_inventory(self):
+        self.client.force_login(self.borrower)
+
+        response = self.client.get(reverse("inventory:equipment-list"))
+
+        self.assertEqual([item.pk for item in response.context["equipment_list"]], [self.equipment.pk])
+
     def test_staff_can_create_and_edit_categories(self):
         self.login_as(self.staff)
         created = self.client.post(

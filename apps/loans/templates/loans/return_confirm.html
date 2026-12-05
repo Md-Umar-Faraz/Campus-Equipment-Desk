@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Confirm equipment return | Campus Equipment Desk{% endblock %}
+{% block content %}
+<h1>Confirm equipment return</h1>
+<p>Record the return of {{ loan.equipment.name }} ({{ loan.equipment.asset_number }}) from
+  {{ loan.borrower.get_full_name|default:loan.borrower.username }}?</p>
+{% if loan.status == "RETURNED" %}
+  <p>This loan has already been returned.</p>
+  <p><a href="{% url 'loans:loan-detail' loan.pk %}">Back to loan</a></p>
+{% else %}
+  <form method="post">
+    {% csrf_token %}
+    <button type="submit">Confirm return</button>
+    <a href="{% url 'loans:loan-detail' loan.pk %}">Cancel</a>
+  </form>
+{% endif %}
+{% endblock %}

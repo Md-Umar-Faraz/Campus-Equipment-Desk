@@ -14,7 +14,7 @@ The browser UI will use Django templates and static assets. Django REST Framewor
 
 Each `Equipment` row identifies one physical borrowable unit with a unique asset number and a protected category relationship. A loan references one physical asset and a protected borrower. `return_date IS NULL` defines an open loan.
 
-On PostgreSQL, a conditional unique constraint on the loan's equipment where `return_date IS NULL` ensures no asset can have two open loans, even when separate workers race. The loan model also checks that due date is not before checkout and that returned status agrees with a populated return date. Checkout workflows and concurrent integration tests are future work.
+On PostgreSQL, a conditional unique constraint on the loan's equipment where `return_date IS NULL` ensures no asset can have two open loans, even when separate workers race. Checkout locks the equipment row with `select_for_update()` inside an atomic transaction, verifies the borrower is active and has the borrower role, checks availability and existing open loans, then creates the loan and changes availability together. The database constraint remains the final guard. Returns lock the same equipment row before locking and updating the loan, so concurrent return attempts serialize and the loan and equipment changes commit together. Overdue status is derived from active status and current time compared with the due date; it is not persisted.
 
 ## Authentication and roles
 
@@ -29,3 +29,7 @@ PostgreSQL is the configured database in every environment. Local connection set
 ## Inventory access and deletion
 
 Inventory list and detail views allow the three application roles. Create and edit views allow administrators and staff. Deletion is administrator-only; Django's existing `PROTECT` foreign keys prevent deleting categories used by equipment and equipment referenced by loans. Views catch those protected-delete errors and return a useful message without changing the record. Equipment search and filters are combined with ORM querysets, category relations are selected/prefetched to avoid per-row lookups, and equipment listings paginate at 20 rows.
+
+## Lending access
+
+Staff and administrators can use the checkout and return views. Borrowers can list and view only loans that reference their own account. Loan listings use related-object joins for borrower, equipment, and category, with search, status/overdue filtering, and 20-row pagination. Checkout and return operations update equipment availability inside the corresponding loan transaction; no lending caps or notification policies are imposed.

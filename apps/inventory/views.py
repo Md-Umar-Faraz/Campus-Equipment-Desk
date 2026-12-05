@@ -37,7 +37,7 @@ class EquipmentListView(InventoryRoleMixin, ListView):
 
     def get_queryset(self):
         queryset = Equipment.objects.select_related("category")
-        self.filter_form = EquipmentFilterForm(self.request.GET or None)
+        self.filter_form = EquipmentFilterForm(self.request.GET)
         if self.filter_form.is_valid():
             cleaned = self.filter_form.cleaned_data
             search = cleaned.get("search", "")

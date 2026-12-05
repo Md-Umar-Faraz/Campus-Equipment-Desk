@@ -1,4 +1,4 @@
-"""Foundational loan record model; workflow behavior is added separately."""
+"""Loan records with derived overdue status."""
 from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
@@ -59,3 +59,12 @@ class Loan(models.Model):
 
     def __str__(self):
         return f"{self.equipment} loaned to {self.borrower}"
+
+    @property
+    def is_overdue(self):
+        """Overdue is derived from the active loan's due date, never stored."""
+        return (
+            self.status == self.Status.ACTIVE
+            and self.return_date is None
+            and self.due_date < timezone.now()
+        )

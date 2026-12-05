@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Issue equipment | Campus Equipment Desk{% endblock %}
+{% block content %}
+<h1>Issue equipment</h1>
+<p>Only active borrower accounts and currently available equipment are listed.</p>
+<form method="post">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  {% for field in form %}
+    <div>
+      {{ field.label_tag }} {{ field }}
+      {% if field.errors %}<div role="alert">{{ field.errors }}</div>{% endif %}
+    </div>
+  {% endfor %}
+  <button type="submit">Confirm checkout</button>
+  <a href="{% url 'loans:loan-list' %}">Cancel</a>
+</form>
+{% endblock %}

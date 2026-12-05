@@ -51,9 +51,11 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Authentication routes are `/accounts/register/`, `/accounts/login/`, `/accounts/logout/` (POST only), and `/accounts/profile/`. Public registration always creates a borrower and Django's password validators and password hashing are used. The profile requires an authenticated session. This milestone adds only minimal authentication pages; equipment and lending workflows, APIs, and application dashboards are later work.
+Authentication routes are `/accounts/register/`, `/accounts/login/`, `/accounts/logout/` (POST only), and `/accounts/profile/`. Public registration always creates a borrower and Django's password validators and password hashing are used. The profile requires an authenticated session. APIs and application dashboards are later work.
 
 The inventory module is available under `/inventory/`. Categories can be listed and viewed by any authenticated role; administrators and staff can create and edit them, while only administrators can delete unused categories. Equipment listing supports `search`, `category`, `availability_status`, and `condition` query parameters and is paginated at 20 items per page. All authenticated roles can browse equipment; administrators and staff can create and edit it, and only administrators can delete assets not referenced by a loan. Database `PROTECT` relationships prevent unsafe deletion.
+
+Lending pages are under `/loans/`: staff and administrators can issue equipment at `/loans/checkout/` and process returns from a loan detail page. Borrowers see only their own loan history. Loan listings support search and `status=ACTIVE`, `status=RETURNED`, or `status=OVERDUE`, and paginate at 20 records. Overdue status is derived from the current time and due date; it is not stored on the loan.
 
 ## Project layout
 
