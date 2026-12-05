@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Service temporarily unavailable | Campus Equipment Desk{% endblock %}
+{% block content %}
+<section class="auth-layout">
+  <div class="auth-card" role="status">
+    <p class="eyebrow">Unexpected error</p>
+    <h1>We couldn’t complete that request</h1>
+    <p class="muted">Please try again in a moment. If the problem continues, contact the equipment desk.</p>
+    <a class="button" href="{% url 'inventory:equipment-list' %}">Return to equipment</a>
+  </div>
+</section>
+{% endblock %}

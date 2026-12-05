@@ -3,13 +3,26 @@ from django.contrib.admin.sites import AdminSite
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.contrib.auth.models import AnonymousUser
 from django.http import HttpResponse
-from django.test import Client, RequestFactory, TestCase
+from django.test import Client, RequestFactory, SimpleTestCase, TestCase
 from django.urls import reverse
 
 from apps.accounts.admin import UserAdmin
 from apps.accounts.models import User
 from apps.accounts.permissions import role_required, user_has_role
 from apps.accounts.services import set_user_role
+from config.views import server_error
+
+
+class GenericServerErrorTests(SimpleTestCase):
+    def test_generic_error_page_does_not_expose_tracebacks(self):
+        request = RequestFactory().get("/")
+        request.user = AnonymousUser()
+
+        response = server_error(request)
+
+        self.assertEqual(response.status_code, 500)
+        self.assertContains(response, "Please try again in a moment", status_code=500)
+        self.assertNotContains(response, "Traceback", status_code=500)
 
 
 class UserModelTests(TestCase):

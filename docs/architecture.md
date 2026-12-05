@@ -4,11 +4,11 @@
 
 - `accounts`: custom user model and application roles.
 - `inventory`: equipment categories and individually identifiable physical assets.
-- `loans`: foundational borrowing records; checkout and return workflows are later work.
+- `loans`: checkout and return workflows, borrower-scoped history, overdue status, and constraints.
 - `dashboard`: role-scoped summaries and filtered reports derived from the domain apps.
-- `config`: Django settings and project-level routing.
+- `config`: settings selection, shared/development/production configuration, error handling, and project routing.
 
-The browser UI will use Django templates and static assets. Django REST Framework will provide JSON endpoints where useful. Both entry points must call shared domain services and enforce permissions on the server.
+The browser UI uses Django templates and static assets. Django REST Framework is installed for later API use; no JSON API endpoints are currently implemented. Application views enforce permissions on the server and lending operations call shared transactional services.
 
 ## Physical asset and loan integrity
 
@@ -20,11 +20,19 @@ On PostgreSQL, a conditional unique constraint on the loan's equipment where `re
 
 `accounts.User` extends Django's `AbstractUser`, retaining username/password authentication, active status, groups, permissions, and staff/superuser flags. Email is unique; the application role is administrator, staff, or borrower. Superusers created through the model manager default to the administrator role. Public registration exposes only account identity and password fields and forces the borrower role. Django's `UserCreationForm` applies configured password validators and uses Django's password hashing.
 
-Reusable role decorators and a class-based-view mixin protect application endpoints; authenticated users with the wrong role receive HTTP 403, while anonymous users are redirected to login. The role service only permits active application administrators or Django superusers to change application roles. The role field does not grant `is_staff` or `is_superuser`. Django admin access remains governed by Django's active/staff checks and model permissions; only Django superusers can change staff and superuser flags through the custom `UserAdmin`. Login and registration use Django's CSRF middleware and templates, and logout is POST-only. Session cookies are HttpOnly and SameSite=Lax, and require HTTPS outside local DEBUG mode.
+Reusable role decorators and a class-based-view mixin protect application endpoints; authenticated users with the wrong role receive HTTP 403, while anonymous users are redirected to login. Borrower loan queries are scoped to the signed-in user. The role service only permits active application administrators or Django superusers to change application roles. The role field does not grant `is_staff` or `is_superuser`. Django admin access remains governed by Django's active/staff checks and model permissions; only Django superusers can change staff and superuser flags through the custom `UserAdmin`. Login and registration use Django's CSRF middleware and templates, and logout is POST-only.
 
 ## Database configuration
 
-PostgreSQL is the configured database in every environment. Local connection settings (`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, and `POSTGRES_PORT`) come from environment variables loaded from the ignored `.env` file in development. No SQLite fallback is configured. Local PostgreSQL runs through Docker Compose with a named data volume.
+PostgreSQL is the configured database in every environment. Local connection settings (`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, and `POSTGRES_PORT`) come from environment variables loaded from the ignored `.env` file in development. Production requires explicit database credentials and host configuration. No SQLite fallback is configured. Local PostgreSQL runs through Docker Compose with a named data volume. Production backups should be encrypted and regularly restore-tested into a separate database.
+
+## Production settings and deployment
+
+`config.settings` loads the ignored local environment file, then selects `config.settings.development` or `config.settings.production` using `DJANGO_ENV`. Development has localhost host defaults and disables HTTPS redirects for the local server. Production fails closed if a strong `DJANGO_SECRET_KEY`, explicit allowed hosts, HTTPS CSRF trusted origins, or PostgreSQL credentials are missing. Production disables debug, enables HTTPS redirects, sets one-year HSTS, enables secure session and CSRF cookies, and uses WhiteNoise's compressed manifest static storage. HSTS subdomain and preload flags remain off until the operator confirms all subdomains are HTTPS-only and deliberately opts into browser preload behavior.
+
+`DJANGO_TRUST_PROXY_SSL_HEADER` is opt-in. Set it only behind a proxy that removes incoming forwarded-protocol headers and writes `X-Forwarded-Proto`; accepting that header from untrusted clients can undermine HTTPS checks. The production Compose overlay adds a non-root Gunicorn service and leaves the PostgreSQL service and named data volume from the development Compose file intact. PostgreSQL remains bound to loopback on the host. The application does not run migrations on startup; releases should review and apply migrations as a controlled step. Static assets are collected by the application container and served through WhiteNoise. There are no user-uploaded media fields, so production media storage is not configured for public serving.
+
+Application logs are emitted to the console with timestamp, level, and logger name. No request bodies or authentication credentials should be added to log messages. The configured generic 500 response does not include exception details; diagnostics belong in protected server logs.
 
 ## Inventory access and deletion
 

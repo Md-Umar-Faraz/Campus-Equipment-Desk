@@ -17,6 +17,8 @@ staticfiles/
 
 # Environment and tooling
 .env
+.env.*
+!.env.example
 .env.*.local
 .pytest_cache/
 .coverage

@@ -1,19 +1,17 @@
 # Campus Equipment Lending Desk
 
-A web application for managing campus equipment inventory and loans. The initial project foundation uses Django, Django REST Framework, and PostgreSQL for the application backend and relational data. The user interface will use Django templates, HTML, CSS, JavaScript, and Bootstrap.
+A Django application for campus equipment inventory, checkout, returns, role-based dashboards, and loan reports. PostgreSQL is used in development and production; the browser interface uses Django templates and static CSS/JavaScript.
 
 ## Requirements
 
-- Python 3.11 or newer (the inspected development machine has Python 3.13)
-- Docker Desktop with Docker Compose
-- PostgreSQL (provided locally by Docker Compose)
+- Python 3.13 (the current container image and project environment use 3.13)
+- PostgreSQL 17 through Docker Compose for local development, or a PostgreSQL service
+- Docker Desktop with Compose for the containerized workflows
 - Git
 
-The Django configuration uses PostgreSQL for all environments. Docker Compose provides the local database; SQLite is not configured as a fallback.
+## Local development (Windows PowerShell)
 
-## Local setup
-
-From the repository root in PowerShell:
+Create the virtual environment and install the project dependencies:
 
 ```powershell
 py -3.13 -m venv .venv
@@ -21,76 +19,155 @@ py -3.13 -m venv .venv
 python -m pip install --upgrade pip
 python -m pip install -r requirements-dev.txt
 Copy-Item .env.example .env
+```
+
+Generate local credentials directly into the ignored `.env` file without printing the values:
+
+```powershell
 $secret = python -c "import secrets; print(secrets.token_urlsafe(50))"
 $dbPassword = python -c "import secrets; print(secrets.token_urlsafe(32))"
 $envText = (Get-Content .env -Raw).Replace("DJANGO_SECRET_KEY=", "DJANGO_SECRET_KEY=$secret").Replace("POSTGRES_PASSWORD=", "POSTGRES_PASSWORD=$dbPassword")
 Set-Content -Path .env -Value $envText -NoNewline
+Remove-Variable secret, dbPassword, envText
 ```
 
-The generated secrets are written only to the ignored local `.env` file; do not paste them into source files or commit them. Settings load `.env` automatically without overriding variables already set in the process environment. Debug mode requires both `DJANGO_ENV=development` and `DJANGO_DEBUG=1`; with the default production environment, debug remains disabled. Compose and Django read the same `POSTGRES_*` variables from `.env`.
+`.env` is ignored by Git and excluded from Docker build context. Do not copy real values into source files, support tickets, or committed configuration.
 
-Start the database and verify it is healthy:
+Start the local database and apply schema migrations:
 
 ```powershell
 docker compose up -d db
 docker compose ps
-```
-
-Then check Django and test a real database connection:
-
-```powershell
 python manage.py check
-python manage.py shell -c "from django.db import connection; connection.ensure_connection(); print('Connected to PostgreSQL:', connection.vendor)"
-```
-
-Apply the initial schema after PostgreSQL is healthy. The custom user model is configured before the first migration:
-
-```powershell
 python manage.py migrate
-python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Authentication routes are `/accounts/register/`, `/accounts/login/`, `/accounts/logout/` (POST only), and `/accounts/profile/`. Public registration always creates a borrower and Django's password validators and password hashing are used. The profile requires an authenticated session. APIs and application dashboards are later work.
+The development settings module is selected by `DJANGO_ENV=development`. `DEBUG` only becomes true when `DJANGO_DEBUG` is explicitly enabled; it defaults off. Local-only host defaults are `localhost,127.0.0.1`. PostgreSQL connection values are read from the `POSTGRES_*` variables.
 
-The inventory module is available under `/inventory/`. Categories can be listed and viewed by any authenticated role; administrators and staff can create and edit them, while only administrators can delete unused categories. Equipment listing supports `search`, `category`, `availability_status`, and `condition` query parameters and is paginated at 20 items per page. All authenticated roles can browse equipment; administrators and staff can create and edit it, and only administrators can delete assets not referenced by a loan. Database `PROTECT` relationships prevent unsafe deletion.
+To confirm the configured database connection:
 
-Lending pages are under `/loans/`: staff and administrators can issue equipment at `/loans/checkout/` and process returns from a loan detail page. Borrowers see only their own loan history. Loan listings support search and `status=ACTIVE`, `status=RETURNED`, or `status=OVERDUE`, and paginate at 20 records. Overdue status is derived from the current time and due date; it is not stored on the loan.
+```powershell
+python manage.py shell -c "from django.db import connection; connection.ensure_connection(); print('Database vendor:', connection.vendor)"
+```
 
-Role-based dashboards are under `/dashboard/`. That route redirects signed-in users to the dashboard for their role. Administrators see system totals and equipment/lending summaries; staff see operational counts, recent activity, and upcoming due dates; borrowers see only their own loans and account information. Staff and administrators can open `/dashboard/reports/loans/` to filter and paginate loan records by checkout date range, status (including overdue), borrower, and equipment.
+## Environment variables
+
+| Variable | Development | Production |
+| --- | --- | --- |
+| `DJANGO_ENV` | `development` | `production` |
+| `DJANGO_DEBUG` | `1` for local debugging, otherwise `0` | Must be `0` |
+| `DJANGO_SECRET_KEY` | Required; generate a random value | Required; unique random value of at least 50 characters |
+| `DJANGO_ALLOWED_HOSTS` | Defaults to localhost addresses | Required explicit hostnames; `*` is rejected |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | Optional; empty by default | Required HTTPS origins, comma-separated |
+| `DJANGO_TRUST_PROXY_SSL_HEADER` | Defaults off | Enable only behind a trusted proxy that sets `X-Forwarded-Proto` |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Local Compose database credentials | Required production database credentials |
+| `POSTGRES_HOST`, `POSTGRES_PORT` | Defaults to `127.0.0.1:5432` | Required host; Compose overlay uses `db:5432` internally |
+| `POSTGRES_CONN_MAX_AGE` | Defaults to 60 seconds | Defaults to 60 seconds; tune for the selected database/proxy |
+
+Settings load an ignored local `.env` file for development but never override process-provided variables. If no environment is selected after optional local `.env` loading, settings default to production and fail closed. Production settings fail closed when required credentials, hostnames, HTTPS origins, or a sufficiently long secret are missing. Production database credentials should come from the hosting platform's secret manager or an ignored deployment environment file.
+
+## Production settings and deployment preparation
+
+`config.settings` selects one of two settings modules: `config.settings.development` and `config.settings.production`. Production settings force `DEBUG=False`, HTTPS redirects, secure session and CSRF cookies, one-year HSTS, explicit hosts/origins, and WhiteNoise manifest storage. Set `DJANGO_TRUST_PROXY_SSL_HEADER=1` only if a trusted reverse proxy strips incoming forwarded headers and supplies `X-Forwarded-Proto` itself.
+
+Create an ignored `.env.production` file with the production variables in the table. The following PowerShell example generates secret values without printing them; replace the example hostname/origin with the real deployment values before running Compose:
+
+```powershell
+Copy-Item .env.example .env.production
+$secret = python -c "import secrets; print(secrets.token_urlsafe(64))"
+$dbPassword = python -c "import secrets; print(secrets.token_urlsafe(32))"
+$envText = (Get-Content .env.production -Raw).Replace("DJANGO_SECRET_KEY=", "DJANGO_SECRET_KEY=$secret").Replace("POSTGRES_PASSWORD=", "POSTGRES_PASSWORD=$dbPassword").Replace("DJANGO_ENV=development", "DJANGO_ENV=production").Replace("DJANGO_DEBUG=1", "DJANGO_DEBUG=0").Replace("DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1", "DJANGO_ALLOWED_HOSTS=campus.example.edu").Replace("DJANGO_CSRF_TRUSTED_ORIGINS=", "DJANGO_CSRF_TRUSTED_ORIGINS=https://campus.example.edu")
+Set-Content -Path .env.production -Value $envText -NoNewline
+Remove-Variable secret, dbPassword, envText
+```
+
+Set `DJANGO_TRUST_PROXY_SSL_HEADER=1` only if your trusted TLS reverse proxy supplies the forwarded protocol header. Use a unique secret key and database password; do not commit the file. The included production overlay retains the existing PostgreSQL service and named data volume, adds a non-root Gunicorn application service, and binds the app to loopback for a separate TLS reverse proxy:
+
+```powershell
+docker compose --env-file .env.production -f docker-compose.yml -f docker-compose.production.yml config --quiet
+docker compose --env-file .env.production -f docker-compose.yml -f docker-compose.production.yml up -d --build
+docker compose --env-file .env.production -f docker-compose.yml -f docker-compose.production.yml ps
+```
+
+The app container collects static files at startup and serves them through WhiteNoise. It does not run migrations automatically. Review the migration plan and apply migrations explicitly before directing traffic:
+
+```powershell
+docker compose --env-file .env.production -f docker-compose.yml -f docker-compose.production.yml run --rm web python manage.py migrate --plan
+docker compose --env-file .env.production -f docker-compose.yml -f docker-compose.production.yml run --rm web python manage.py migrate
+```
+
+For a non-container production host, install `requirements.txt`, provide the same production variables through the platform's secret manager, run `python manage.py collectstatic --noinput`, apply migrations during a controlled release, then start `gunicorn config.wsgi:application`. Terminate public HTTPS at a trusted reverse proxy or managed platform; this repository does not configure or provision one.
+
+The development Compose workflow remains `docker compose up -d db` and `python manage.py runserver`. The production overlay is opt-in and does not publish PostgreSQL beyond the existing loopback-only development mapping. Do not use `docker compose down -v` on a database containing data.
+
+## Migrations and database backup/restore
+
+Review migrations before applying them:
+
+```powershell
+python manage.py makemigrations --check --dry-run
+python manage.py migrate --plan
+python manage.py migrate
+python manage.py showmigrations
+```
+
+For a custom-format backup, write the dump inside the database container, then copy it out as a binary file (avoid PowerShell text redirection for custom-format dumps):
+
+```powershell
+$stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+$dump = "campus-equipment-$stamp.dump"
+docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc -f "/tmp/$1"' sh $dump
+docker compose cp "db:/tmp/$dump" ".\$dump"
+Remove-Variable stamp, dump
+```
+
+Keep backups encrypted and outside the repository. Periodically verify restore into a separate empty database, never over the live database as a routine check. To restore into a new database using the dev Compose service, first copy a reviewed backup into the container and create a new target database:
+
+```powershell
+docker compose cp .\campus-equipment-backup.dump db:/tmp/restore.dump
+docker compose exec -T db sh -c 'createdb -U "$POSTGRES_USER" --owner="$POSTGRES_USER" campus_equipment_restore'
+docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d campus_equipment_restore /tmp/restore.dump'
+```
+
+Adapt the Compose file arguments to the production overlay when appropriate. Protect the restored database with the same access controls as production and remove temporary copies only after confirming the verified backup is retained.
+
+## Security and operations
+
+- Public registration always creates a borrower; role and Django admin privileges are server-side controlled.
+- Staff and administrators may perform lending operations; borrowers can only access their own loan records.
+- Checkout and return changes are transactional, protected by row locks and a conditional unique database constraint.
+- Production cookies are secure-only; logout remains POST/CSRF protected.
+- Django and application logs go to stderr with timestamps and levels. Do not add request-body or credential logging.
+- No media upload fields currently exist. If uploads are introduced later, configure private media storage and access controls before accepting production uploads.
+- PostgreSQL host ports in the development Compose file bind to `127.0.0.1`; do not change this to a public bind without a network/security review.
+
+## Validation
+
+Activate `.venv`, then run:
+
+```powershell
+python manage.py check
+python manage.py check --deploy
+python manage.py makemigrations --check --dry-run
+python manage.py test
+python manage.py showmigrations
+python manage.py collectstatic --noinput
+```
+
+`check --deploy` must use `DJANGO_ENV=production` and complete production environment variables. HSTS subdomain and preload flags are intentionally not enabled because doing so affects every subdomain and browser preload behavior; evaluate those only for a domain whose complete HTTPS behavior is controlled by the operator.
 
 ## Project layout
 
 ```text
-config/                 Django project settings, URL routing, ASGI and WSGI
-apps/accounts/          Custom Django user model and roles
-apps/inventory/         Equipment categories and physical assets
-apps/loans/               Foundational loan records and constraints
-apps/dashboard/         Role-specific summaries and statistics
-templates/              Shared Django templates (to be added with UI milestone)
-static/                 CSS, JavaScript, and static assets (to be added with UI milestone)
-docs/                   Architecture decisions and operational notes
+config/settings/         Shared, development, and production Django settings
+apps/accounts/           Custom user, authentication, and role permissions
+apps/inventory/          Equipment categories and individual assets
+apps/loans/              Transaction-safe checkout, returns, and history
+apps/dashboard/          Role-scoped dashboards, reports, and static UI assets
+templates/               Shared shell and generic production error page
+docker-compose.yml       Local PostgreSQL service
+docker-compose.production.yml  Opt-in application service overlay
+Dockerfile               Non-root Gunicorn production image
+docs/                    Architecture and operations notes
 ```
-
-## Architecture and integrity decisions
-
-The Django project is split into small domain apps. Django authentication owns identity through `accounts.User`, which retains Django's username/password and permission behavior while adding unique email and an administrator, staff, or borrower role. Server-side role decorators, a class-based-view mixin, and a role assignment service provide reusable authorization. The `ADMIN` application role does not set Django's `is_staff` or `is_superuser` flags; Django admin continues to require an active staff account and model permissions. Role changes through the account service or Django admin are restricted to application administrators, and only Django superusers can change Django staff/superuser flags. DRF is installed for later API use; no API endpoints are implemented yet.
-
-Each `Equipment` row identifies an individual physical asset and belongs to a protected `EquipmentCategory`. A `Loan` references a protected borrower and asset, records checkout, due, and return timestamps, and has active/returned status. Database checks require a due date on or after checkout and keep status consistent with the return date. A conditional unique constraint on equipment where `return_date IS NULL` allows at most one open loan per physical asset. Checkout and return workflows will be implemented later.
-
-## Development milestones
-
-1. Project architecture and environment setup (current)
-2. Django backend foundation and PostgreSQL integration
-3. Database models and migrations
-4. Authentication and role-based permissions
-5. Equipment inventory management
-6. Equipment checkout and returns
-7. Concurrent checkout protection and PostgreSQL integration tests
-8. Frontend dashboards and integration
-9. Testing, validation, and bug fixing
-10. Deployment, documentation, and GitHub publication
-
-## Tests
-
-Run the Django test suite against PostgreSQL with `python manage.py test`. Model constraints and authentication/RBAC behavior have automated tests. PostgreSQL-backed integration tests are still required for the concurrent checkout guarantee in its later milestone.
