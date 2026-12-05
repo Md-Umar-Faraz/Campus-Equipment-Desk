@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Delete category | Campus Equipment Desk{% endblock %}
+{% block content %}
+<h1>Delete category</h1>
+<p>Are you sure you want to delete the {{ category.name }} category?</p>
+<form method="post">
+  {% csrf_token %}
+  <button type="submit">Confirm deletion</button>
+  <a href="{% url 'inventory:category-detail' category.pk %}">Cancel</a>
+</form>
+{% endblock %}

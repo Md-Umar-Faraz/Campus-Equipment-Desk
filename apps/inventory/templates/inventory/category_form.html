@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{% if category %}Edit category{% else %}Add category{% endif %}{% endblock %}
+{% block content %}
+<h1>{% if category %}Edit category{% else %}Add category{% endif %}</h1>
+<form method="post">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  {% for field in form %}
+    <div>
+      {{ field.label_tag }} {{ field }}
+      {% if field.errors %}<div role="alert">{{ field.errors }}</div>{% endif %}
+    </div>
+  {% endfor %}
+  <button type="submit">Save category</button>
+</form>
+<p><a href="{% if category %}{% url 'inventory:category-detail' category.pk %}{% else %}{% url 'inventory:category-list' %}{% endif %}">Cancel</a></p>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Delete equipment | Campus Equipment Desk{% endblock %}
+{% block content %}
+<h1>Delete equipment</h1>
+<p>Are you sure you want to delete {{ equipment.name }} ({{ equipment.asset_number }})?</p>
+<form method="post">
+  {% csrf_token %}
+  <button type="submit">Confirm deletion</button>
+  <a href="{% url 'inventory:equipment-detail' equipment.pk %}">Cancel</a>
+</form>
+{% endblock %}

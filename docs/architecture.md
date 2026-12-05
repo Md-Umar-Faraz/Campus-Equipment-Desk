@@ -25,3 +25,7 @@ Reusable role decorators and a class-based-view mixin protect application endpoi
 ## Database configuration
 
 PostgreSQL is the configured database in every environment. Local connection settings (`POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, and `POSTGRES_PORT`) come from environment variables loaded from the ignored `.env` file in development. No SQLite fallback is configured. Local PostgreSQL runs through Docker Compose with a named data volume.
+
+## Inventory access and deletion
+
+Inventory list and detail views allow the three application roles. Create and edit views allow administrators and staff. Deletion is administrator-only; Django's existing `PROTECT` foreign keys prevent deleting categories used by equipment and equipment referenced by loans. Views catch those protected-delete errors and return a useful message without changing the record. Equipment search and filters are combined with ORM querysets, category relations are selected/prefetched to avoid per-row lookups, and equipment listings paginate at 20 rows.

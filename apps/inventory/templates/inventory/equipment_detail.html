@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ equipment.name }} | Equipment{% endblock %}
+{% block content %}
+<h1>{{ equipment.name }}</h1>
+<dl>
+  <dt>Asset number</dt><dd>{{ equipment.asset_number }}</dd>
+  <dt>Category</dt><dd><a href="{% url 'inventory:category-detail' equipment.category_id %}">{{ equipment.category.name }}</a></dd>
+  <dt>Availability</dt><dd>{{ equipment.get_availability_status_display }}</dd>
+  <dt>Condition</dt><dd>{{ equipment.get_condition_display }}</dd>
+  <dt>Description</dt><dd>{{ equipment.description|default:"No description provided."|linebreaksbr }}</dd>
+  <dt>Last updated</dt><dd>{{ equipment.updated_at }}</dd>
+</dl>
+{% if user.role == "ADMIN" or user.role == "STAFF" %}<p><a href="{% url 'inventory:equipment-update' equipment.pk %}">Edit equipment</a></p>{% endif %}
+{% if user.role == "ADMIN" %}<p><a href="{% url 'inventory:equipment-delete' equipment.pk %}">Delete equipment</a></p>{% endif %}
+<p><a href="{% url 'inventory:equipment-list' %}">Back to equipment</a></p>
+{% endblock %}

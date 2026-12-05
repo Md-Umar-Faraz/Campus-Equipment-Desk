@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ category.name }} | Category{% endblock %}
+{% block content %}
+<h1>{{ category.name }}</h1>
+<p>{{ category.description|default:"No description provided."|linebreaksbr }}</p>
+<h2>Equipment in this category</h2>
+<ul>{% for item in category.equipment.all %}<li><a href="{% url 'inventory:equipment-detail' item.pk %}">{{ item.name }} ({{ item.asset_number }})</a></li>{% empty %}<li>No equipment in this category.</li>{% endfor %}</ul>
+{% if user.role == "ADMIN" or user.role == "STAFF" %}<p><a href="{% url 'inventory:category-update' category.pk %}">Edit category</a></p>{% endif %}
+{% if user.role == "ADMIN" %}<p><a href="{% url 'inventory:category-delete' category.pk %}">Delete category</a></p>{% endif %}
+<p><a href="{% url 'inventory:category-list' %}">Back to categories</a></p>
+{% endblock %}
