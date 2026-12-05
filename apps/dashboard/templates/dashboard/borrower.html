@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}My dashboard | Campus Equipment Desk{% endblock %}
+{% block content %}
+<section class="dashboard">
+  <h1>My dashboard</h1>
+  <section class="panel" aria-labelledby="account-heading">
+    <h2 id="account-heading">Account</h2>
+    <p>{{ user.get_full_name|default:user.username }} · {{ user.email }}</p>
+  </section>
+
+  <div class="stat-grid">
+    <article class="stat-card"><h2>Active loans</h2><p>{{ loan_summary.active }}</p></article>
+    <article class="stat-card"><h2>Overdue loans</h2><p>{{ loan_summary.overdue }}</p></article>
+    <article class="stat-card"><h2>Returned items</h2><p>{{ loan_summary.returned }}</p></article>
+  </div>
+
+  <section class="panel" aria-labelledby="active-heading">
+    <h2 id="active-heading">Currently borrowed</h2>
+    {% if active_loans %}
+      <ul>{% for loan in active_loans %}<li><a href="{% url 'loans:loan-detail' loan.pk %}">{{ loan.equipment.name }} ({{ loan.equipment.asset_number }})</a> — due {{ loan.due_date }}{% if loan.is_overdue %} — <strong>Overdue</strong>{% endif %}</li>{% endfor %}</ul>
+    {% else %}<p>You have no active loans.</p>{% endif %}
+  </section>
+
+  <section class="panel" aria-labelledby="overdue-heading">
+    <h2 id="overdue-heading">Overdue loans</h2>
+    {% if overdue_loans %}
+      <ul>{% for loan in overdue_loans %}<li><a href="{% url 'loans:loan-detail' loan.pk %}">{{ loan.equipment.name }} ({{ loan.equipment.asset_number }})</a> — due {{ loan.due_date }}</li>{% endfor %}</ul>
+    {% else %}<p>You have no overdue loans.</p>{% endif %}
+  </section>
+
+  <section class="panel" aria-labelledby="upcoming-heading">
+    <h2 id="upcoming-heading">Upcoming due dates</h2>
+    {% if upcoming_due %}
+      <ul>{% for loan in upcoming_due %}<li>{{ loan.equipment.name }} — {{ loan.due_date }}</li>{% endfor %}</ul>
+    {% else %}<p>You have no items due in the next 7 days.</p>{% endif %}
+  </section>
+
+  <section class="panel" aria-labelledby="returned-heading">
+    <h2 id="returned-heading">Recently returned</h2>
+    {% if returned_loans %}
+      <ul>{% for loan in returned_loans %}<li><a href="{% url 'loans:loan-detail' loan.pk %}">{{ loan.equipment.name }} ({{ loan.equipment.asset_number }})</a> — returned {{ loan.return_date }}</li>{% endfor %}</ul>
+    {% else %}<p>You have no returned equipment yet.</p>{% endif %}
+    <p><a href="{% url 'loans:loan-list' %}">View complete borrowing history</a></p>
+  </section>
+</section>
+{% endblock %}

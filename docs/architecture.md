@@ -5,7 +5,7 @@
 - `accounts`: custom user model and application roles.
 - `inventory`: equipment categories and individually identifiable physical assets.
 - `loans`: foundational borrowing records; checkout and return workflows are later work.
-- `dashboard`: role-scoped summaries derived from the domain apps.
+- `dashboard`: role-scoped summaries and filtered reports derived from the domain apps.
 - `config`: Django settings and project-level routing.
 
 The browser UI will use Django templates and static assets. Django REST Framework will provide JSON endpoints where useful. Both entry points must call shared domain services and enforce permissions on the server.
@@ -33,3 +33,7 @@ Inventory list and detail views allow the three application roles. Create and ed
 ## Lending access
 
 Staff and administrators can use the checkout and return views. Borrowers can list and view only loans that reference their own account. Loan listings use related-object joins for borrower, equipment, and category, with search, status/overdue filtering, and 20-row pagination. Checkout and return operations update equipment availability inside the corresponding loan transaction; no lending caps or notification policies are imposed.
+
+## Dashboards and reporting
+
+Dashboard routes require authentication and then enforce the role on the server: administrators receive system-wide totals, staff receive operational inventory and due-date summaries, and borrowers receive queries filtered to their own user ID. Summary counts use database aggregates; category and condition groupings use annotations. Operational lists use related-object joins and bounded recent/upcoming results. Loan reports are staff/admin-only, validate date, status, borrower, and equipment filters, use checkout date as the report date range, and paginate the detailed records. Overdue counts and filters use active status, an empty return date, and due date earlier than the current time; overdue is never stored.

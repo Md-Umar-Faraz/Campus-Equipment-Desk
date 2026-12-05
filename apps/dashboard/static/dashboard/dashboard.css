@@ -1,0 +1,146 @@
+:root {
+  color-scheme: light;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #18212f;
+  background: #f5f7fa;
+}
+
+body {
+  margin: 0;
+  line-height: 1.5;
+}
+
+header {
+  background: #15324b;
+  color: #fff;
+  padding: 0.75rem max(1rem, calc((100vw - 72rem) / 2));
+}
+
+nav[aria-label="Main navigation"],
+.action-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+header a {
+  color: #fff;
+}
+
+header form {
+  margin: 0;
+}
+
+main {
+  max-width: 72rem;
+  margin: 1.5rem auto;
+  padding: 0 1rem 2rem;
+}
+
+.dashboard > section,
+.dashboard-columns {
+  margin-block: 1.5rem;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.9rem;
+  margin-block: 1rem;
+}
+
+.stat-card,
+.panel {
+  border: 1px solid #d8e0e8;
+  border-radius: 0.55rem;
+  background: #fff;
+  padding: 1rem;
+}
+
+.stat-card h2,
+.stat-card h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.stat-card p {
+  margin: 0.5rem 0 0;
+  font-size: 1.8rem;
+  font-weight: 700;
+}
+
+.dashboard-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+}
+
+.filter-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: #fff;
+  border: 1px solid #d8e0e8;
+  border-radius: 0.55rem;
+}
+
+.filter-form > div {
+  display: grid;
+  gap: 0.25rem;
+}
+
+input,
+select,
+button {
+  font: inherit;
+  padding: 0.4rem 0.55rem;
+}
+
+button {
+  cursor: pointer;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+
+caption {
+  text-align: left;
+  padding: 0.6rem 0;
+  font-weight: 600;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 0.65rem;
+  border-bottom: 1px solid #d8e0e8;
+}
+
+.message {
+  max-width: 72rem;
+  margin: 1rem auto;
+  padding: 0.75rem 1rem;
+  border-radius: 0.4rem;
+  background: #e8f2ff;
+}
+
+@media (max-width: 40rem) {
+  header {
+    padding: 0.75rem 1rem;
+  }
+
+  main {
+    margin-top: 1rem;
+  }
+}

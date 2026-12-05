@@ -57,6 +57,8 @@ The inventory module is available under `/inventory/`. Categories can be listed 
 
 Lending pages are under `/loans/`: staff and administrators can issue equipment at `/loans/checkout/` and process returns from a loan detail page. Borrowers see only their own loan history. Loan listings support search and `status=ACTIVE`, `status=RETURNED`, or `status=OVERDUE`, and paginate at 20 records. Overdue status is derived from the current time and due date; it is not stored on the loan.
 
+Role-based dashboards are under `/dashboard/`. That route redirects signed-in users to the dashboard for their role. Administrators see system totals and equipment/lending summaries; staff see operational counts, recent activity, and upcoming due dates; borrowers see only their own loans and account information. Staff and administrators can open `/dashboard/reports/loans/` to filter and paginate loan records by checkout date range, status (including overdue), borrower, and equipment.
+
 ## Project layout
 
 ```text

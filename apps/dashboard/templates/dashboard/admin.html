@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Administrator dashboard | Campus Equipment Desk{% endblock %}
+{% block content %}
+<section class="dashboard">
+  <h1>Administrator dashboard</h1>
+  <p>Current system-wide inventory and lending summary.</p>
+
+  <section aria-labelledby="accounts-heading">
+    <h2 id="accounts-heading">Accounts</h2>
+    <div class="stat-grid">
+      <article class="stat-card"><h3>Registered users</h3><p>{{ summary.users.total }}</p></article>
+      <article class="stat-card"><h3>Borrowers</h3><p>{{ summary.users.borrowers }}</p></article>
+      <article class="stat-card"><h3>Staff</h3><p>{{ summary.users.staff }}</p></article>
+    </div>
+  </section>
+
+  <section aria-labelledby="equipment-heading">
+    <h2 id="equipment-heading">Equipment</h2>
+    <div class="stat-grid">
+      <article class="stat-card"><h3>Total equipment</h3><p>{{ summary.equipment.total }}</p></article>
+      <article class="stat-card"><h3>Categories</h3><p>{{ summary.categories }}</p></article>
+      <article class="stat-card"><h3>Available</h3><p>{{ summary.equipment.available }}</p></article>
+      <article class="stat-card"><h3>Currently on loan</h3><p>{{ summary.equipment.on_loan }}</p></article>
+    </div>
+  </section>
+
+  <section aria-labelledby="loans-heading">
+    <h2 id="loans-heading">Loans</h2>
+    <div class="stat-grid">
+      <article class="stat-card"><h3>Total loans</h3><p>{{ summary.loans.total }}</p></article>
+      <article class="stat-card"><h3>Active loans</h3><p>{{ summary.loans.active }}</p></article>
+      <article class="stat-card"><h3>Returned loans</h3><p>{{ summary.loans.returned }}</p></article>
+      <article class="stat-card"><h3>Overdue loans</h3><p>{{ summary.loans.overdue }}</p></article>
+    </div>
+    <p><a href="{% url 'dashboard:loan-reports' %}">Open filtered loan reports</a></p>
+  </section>
+
+  <div class="dashboard-columns">
+    <section class="panel" aria-labelledby="category-summary">
+      <h2 id="category-summary">Equipment by category</h2>
+      {% if equipment_by_category %}
+        <ul>{% for category in equipment_by_category %}<li>{{ category.name }}: {{ category.equipment_count }}</li>{% endfor %}</ul>
+      {% else %}<p>No equipment categories yet.</p>{% endif %}
+    </section>
+    <section class="panel" aria-labelledby="condition-summary">
+      <h2 id="condition-summary">Equipment by condition</h2>
+      {% if equipment_by_condition %}
+        <ul>{% for row in equipment_by_condition %}<li>{{ row.label }}: {{ row.total }}</li>{% endfor %}</ul>
+      {% else %}<p>No equipment has been recorded yet.</p>{% endif %}
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="activity-heading">
+    <h2 id="activity-heading">Recent borrowing activity</h2>
+    {% if activity %}
+      <table><thead><tr><th scope="col">Checkout date</th><th scope="col">Loans issued</th></tr></thead>
+        <tbody>{% for day in activity %}<tr><td>{{ day.day }}</td><td>{{ day.issued }}</td></tr>{% endfor %}</tbody>
+      </table>
+    {% else %}<p>No loans have been issued in the last 30 days.</p>{% endif %}
+  </section>
+
+  <section class="panel" aria-labelledby="recent-heading">
+    <h2 id="recent-heading">Recent loans</h2>
+    {% if recent_loans %}
+      <ul>{% for loan in recent_loans %}<li><a href="{% url 'loans:loan-detail' loan.pk %}">{{ loan.equipment.name }}</a> to {{ loan.borrower.get_full_name|default:loan.borrower.username }} — {{ loan.checkout_date }}</li>{% endfor %}</ul>
+    {% else %}<p>No loan activity yet.</p>{% endif %}
+  </section>
+</section>
+{% endblock %}

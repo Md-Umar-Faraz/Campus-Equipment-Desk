@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Loan reports | Campus Equipment Desk{% endblock %}
+{% block content %}
+<section class="dashboard">
+  <h1>Loan reports</h1>
+  <form method="get" class="filter-form">
+    {% for field in filter_form %}
+      <div>{{ field.label_tag }} {{ field }}{% if field.errors %}<div role="alert">{{ field.errors }}</div>{% endif %}</div>
+    {% endfor %}
+    {% if filter_form.non_field_errors %}<div role="alert">{{ filter_form.non_field_errors }}</div>{% endif %}
+    <button type="submit">Apply filters</button>
+    <a href="{% url 'dashboard:loan-reports' %}">Clear</a>
+  </form>
+
+  <div class="stat-grid">
+    <article class="stat-card"><h2>Matching loans</h2><p>{{ summary.total }}</p></article>
+    <article class="stat-card"><h2>Active</h2><p>{{ summary.active }}</p></article>
+    <article class="stat-card"><h2>Returned</h2><p>{{ summary.returned }}</p></article>
+    <article class="stat-card"><h2>Overdue</h2><p>{{ summary.overdue }}</p></article>
+  </div>
+
+  <section class="panel" aria-labelledby="groups-heading">
+    <h2 id="groups-heading">Loans grouped by stored status</h2>
+    {% if loan_groups %}<ul>{% for group in loan_groups %}<li>{{ group.status|title }}: {{ group.total }}</li>{% endfor %}</ul>
+    {% else %}<p>No matching loan records.</p>{% endif %}
+  </section>
+
+  {% if loans %}
+    <div class="table-scroll">
+      <table>
+        <caption>Filtered loan records</caption>
+        <thead><tr><th scope="col">Borrower</th><th scope="col">Equipment</th><th scope="col">Checked out</th><th scope="col">Due</th><th scope="col">Returned</th><th scope="col">Status</th></tr></thead>
+        <tbody>
+        {% for loan in loans %}
+          <tr>
+            <td>{{ loan.borrower.get_full_name|default:loan.borrower.username }}</td>
+            <td><a href="{% url 'loans:loan-detail' loan.pk %}">{{ loan.equipment.name }} ({{ loan.equipment.asset_number }})</a></td>
+            <td>{{ loan.checkout_date }}</td><td>{{ loan.due_date }}</td>
+            <td>{{ loan.return_date|default:"—" }}</td>
+            <td>{% if loan.is_overdue %}<strong>Overdue</strong>{% else %}{{ loan.get_status_display }}{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}<p>No loans match the selected filters.</p>{% endif %}
+
+  {% if is_paginated %}
+    <nav aria-label="Report pages">
+      {% if page_obj.has_previous %}<a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+      <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+      {% if page_obj.has_next %}<a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+    </nav>
+  {% endif %}
+</section>
+{% endblock %}
