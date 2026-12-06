@@ -360,6 +360,117 @@ class LendingViewTests(TestCase):
         self.assertEqual(loan.status, Loan.Status.RETURNED)
 
 
+class CampusDeskEndToEndTests(TestCase):
+    """Exercise the main account, inventory, and lending journey across apps."""
+
+    password = "A-strong-campus-password-2042!"
+
+    def test_borrower_registration_to_staff_return_and_loan_history(self):
+        registration = self.client.post(
+            reverse("accounts:register"),
+            {
+                "username": "e2e-borrower",
+                "email": "e2e-borrower@example.edu",
+                "first_name": "E2E",
+                "last_name": "Borrower",
+                "password1": self.password,
+                "password2": self.password,
+            },
+        )
+        self.assertRedirects(registration, reverse("accounts:login"))
+        borrower = User.objects.get(username="e2e-borrower")
+        self.assertEqual(borrower.role, User.Role.BORROWER)
+        self.assertTrue(self.client.login(username=borrower.username, password=self.password))
+        self.assertEqual(self.client.get(reverse("loans:checkout")).status_code, 403)
+        self.assertRedirects(
+            self.client.post(reverse("accounts:logout")),
+            reverse("accounts:login"),
+        )
+
+        staff = User.objects.create_user(
+            username="e2e-staff",
+            email="e2e-staff@example.edu",
+            password=self.password,
+            role=User.Role.STAFF,
+        )
+        self.client.force_login(staff)
+        category_response = self.client.post(
+            reverse("inventory:category-create"),
+            {"name": "E2E Cameras", "description": "Workflow test category."},
+        )
+        self.assertRedirects(category_response, reverse("inventory:category-list"))
+        category = EquipmentCategory.objects.get(name="E2E Cameras")
+
+        equipment_data = {
+            "name": "E2E Camera",
+            "asset_number": "E2E-CAM-001",
+            "description": "Workflow test asset.",
+            "category": category.pk,
+            "availability_status": Equipment.AvailabilityStatus.AVAILABLE,
+            "condition": Equipment.Condition.GOOD,
+        }
+        created = self.client.post(reverse("inventory:equipment-create"), equipment_data)
+        self.assertRedirects(created, reverse("inventory:equipment-list"))
+        equipment = Equipment.objects.get(asset_number="E2E-CAM-001")
+
+        equipment_data["name"] = "E2E Camera Updated"
+        updated = self.client.post(
+            reverse("inventory:equipment-update", args=(equipment.pk,)),
+            equipment_data,
+        )
+        self.assertRedirects(updated, reverse("inventory:equipment-detail", args=(equipment.pk,)))
+        search = self.client.get(reverse("inventory:equipment-list"), {"search": "Updated"})
+        self.assertEqual([item.pk for item in search.context["equipment_list"]], [equipment.pk])
+
+        due_date = timezone.localtime(timezone.now() + timedelta(days=3)).strftime("%Y-%m-%dT%H:%M")
+        checkout_url = reverse("loans:checkout")
+        checkout_data = {
+            "borrower": borrower.pk,
+            "equipment": equipment.pk,
+            "due_date": due_date,
+        }
+        checkout = self.client.post(checkout_url, checkout_data)
+        self.assertEqual(checkout.status_code, 302)
+        loan = Loan.objects.get(borrower=borrower, equipment=equipment)
+        equipment.refresh_from_db()
+        self.assertEqual(equipment.availability_status, Equipment.AvailabilityStatus.ON_LOAN)
+
+        duplicate_checkout = self.client.post(checkout_url, checkout_data)
+        self.assertEqual(duplicate_checkout.status_code, 200)
+        self.assertEqual(Loan.objects.filter(equipment=equipment, return_date__isnull=True).count(), 1)
+        self.assertEqual(self.client.get(reverse("dashboard:staff")).status_code, 200)
+        self.assertEqual(self.client.get(reverse("dashboard:loan-reports")).status_code, 200)
+
+        admin = User.objects.create_user(
+            username="e2e-admin",
+            email="e2e-admin@example.edu",
+            password=self.password,
+            role=User.Role.ADMIN,
+        )
+        self.client.force_login(admin)
+        self.assertEqual(self.client.get(reverse("dashboard:admin")).status_code, 200)
+
+        self.client.force_login(borrower)
+        borrower_dashboard = self.client.get(reverse("dashboard:borrower"))
+        self.assertEqual(borrower_dashboard.status_code, 200)
+        self.assertEqual([item.pk for item in borrower_dashboard.context["active_loans"]], [loan.pk])
+        self.assertEqual(self.client.get(reverse("loans:loan-detail", args=(loan.pk,))).status_code, 200)
+
+        self.client.force_login(staff)
+        return_url = reverse("loans:loan-return", args=(loan.pk,))
+        self.assertEqual(self.client.get(return_url).status_code, 200)
+        self.assertEqual(self.client.post(return_url).status_code, 302)
+        loan.refresh_from_db()
+        equipment.refresh_from_db()
+        self.assertEqual(loan.status, Loan.Status.RETURNED)
+        self.assertIsNotNone(loan.return_date)
+        self.assertEqual(equipment.availability_status, Equipment.AvailabilityStatus.AVAILABLE)
+
+        self.client.force_login(borrower)
+        history = self.client.get(reverse("loans:loan-list"))
+        self.assertEqual([item.pk for item in history.context["loans"]], [loan.pk])
+
+
 class ConcurrentCheckoutTests(TransactionTestCase):
     reset_sequences = True
 
