@@ -52,8 +52,8 @@ DATABASES["default"].update(
 )
 
 SECURE_SSL_REDIRECT = True
-# The Docker health probe runs over loopback HTTP. All non-loopback HTTP
-# requests to this endpoint are redirected by the view itself.
+# This exact readiness route returns only generic status; all application
+# routes remain subject to SECURE_SSL_REDIRECT.
 SECURE_REDIRECT_EXEMPT = [r"^health/$"]
 SECURE_HSTS_SECONDS = 31_536_000
 SECURE_HSTS_INCLUDE_SUBDOMAINS = False

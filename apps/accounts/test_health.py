@@ -24,14 +24,14 @@ class HealthCheckTests(TestCase):
         cursor.assert_called_once_with()
 
     @patch("config.views.connection.cursor")
-    def test_external_http_health_request_redirects_to_https(self, cursor):
+    def test_host_forwarded_http_health_request_returns_generic_readiness(self, cursor):
         response = health_check(
             self.factory.get("/health/", REMOTE_ADDR="192.0.2.10", HTTP_HOST="localhost")
         )
 
-        self.assertIsInstance(response, HttpResponsePermanentRedirect)
-        self.assertEqual(response["Location"], "https://localhost/health/")
-        cursor.assert_not_called()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.content, b"ok\n")
+        cursor.assert_called_once_with()
 
     @patch("config.views.connection.cursor", side_effect=OperationalError("private database detail"))
     def test_database_failure_returns_generic_unavailable_response(self, cursor):
