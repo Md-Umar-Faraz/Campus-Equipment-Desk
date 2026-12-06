@@ -52,6 +52,9 @@ DATABASES["default"].update(
 )
 
 SECURE_SSL_REDIRECT = True
+# The Docker health probe runs over loopback HTTP. All non-loopback HTTP
+# requests to this endpoint are redirected by the view itself.
+SECURE_REDIRECT_EXEMPT = [r"^health/$"]
 SECURE_HSTS_SECONDS = 31_536_000
 SECURE_HSTS_INCLUDE_SUBDOMAINS = False
 SECURE_HSTS_PRELOAD = False

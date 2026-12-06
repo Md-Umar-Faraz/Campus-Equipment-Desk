@@ -94,7 +94,7 @@ docker compose --env-file .env.production -f docker-compose.yml -f docker-compos
 docker compose --env-file .env.production -f docker-compose.yml -f docker-compose.production.yml ps
 ```
 
-The app container collects static files at startup and serves them through WhiteNoise. It does not run migrations automatically. Review the migration plan and apply migrations explicitly before directing traffic:
+The app container collects static files at startup and serves them through WhiteNoise. Its Docker health check calls `/health/` over loopback HTTP; that endpoint verifies the Django request path and PostgreSQL connection without exposing diagnostics, while non-loopback HTTP requests continue to redirect to HTTPS. It does not run migrations automatically. Review the migration plan and apply migrations explicitly before directing traffic:
 
 ```powershell
 docker compose --env-file .env.production -f docker-compose.yml -f docker-compose.production.yml run --rm web python manage.py migrate --plan
