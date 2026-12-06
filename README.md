@@ -71,18 +71,22 @@ Settings load an ignored local `.env` file for development but never override pr
 
 `config.settings` selects one of two settings modules: `config.settings.development` and `config.settings.production`. Production settings force `DEBUG=False`, HTTPS redirects, secure session and CSRF cookies, one-year HSTS, explicit hosts/origins, and WhiteNoise manifest storage. Set `DJANGO_TRUST_PROXY_SSL_HEADER=1` only if a trusted reverse proxy strips incoming forwarded headers and supplies `X-Forwarded-Proto` itself.
 
-Create an ignored `.env.production` file with the production variables in the table. The following PowerShell example generates secret values without printing them; replace the example hostname/origin with the real deployment values before running Compose:
+Create the local, Git-ignored `.env.production` from the safe template. The command below refuses to overwrite an existing file, generates the Django key and database password locally, and writes them directly into `.env.production` without displaying either secret. Enter your actual hostname, database name, and database username when prompted:
 
 ```powershell
-Copy-Item .env.example .env.production
+if (Test-Path -LiteralPath .env.production) { throw ".env.production already exists; leaving it unchanged." }
+Copy-Item .env.production.example .env.production
 $secret = python -c "import secrets; print(secrets.token_urlsafe(64))"
 $dbPassword = python -c "import secrets; print(secrets.token_urlsafe(32))"
-$envText = (Get-Content .env.production -Raw).Replace("DJANGO_SECRET_KEY=", "DJANGO_SECRET_KEY=$secret").Replace("POSTGRES_PASSWORD=", "POSTGRES_PASSWORD=$dbPassword").Replace("DJANGO_ENV=development", "DJANGO_ENV=production").Replace("DJANGO_DEBUG=1", "DJANGO_DEBUG=0").Replace("DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1", "DJANGO_ALLOWED_HOSTS=campus.example.edu").Replace("DJANGO_CSRF_TRUSTED_ORIGINS=", "DJANGO_CSRF_TRUSTED_ORIGINS=https://campus.example.edu")
+$hostname = Read-Host "Production hostname (without https://)"
+$databaseName = Read-Host "Production PostgreSQL database name"
+$databaseUser = Read-Host "Production PostgreSQL username"
+$envText = (Get-Content .env.production -Raw).Replace("REPLACE_WITH_GENERATED_SECRET_KEY", $secret).Replace("REPLACE_WITH_GENERATED_DATABASE_PASSWORD", $dbPassword).Replace("REPLACE_WITH_DEPLOYMENT_HOSTNAME", $hostname).Replace("REPLACE_WITH_DATABASE_NAME", $databaseName).Replace("REPLACE_WITH_DATABASE_USERNAME", $databaseUser)
 Set-Content -Path .env.production -Value $envText -NoNewline
-Remove-Variable secret, dbPassword, envText
+Remove-Variable secret, dbPassword, hostname, databaseName, databaseUser, envText
 ```
 
-Set `DJANGO_TRUST_PROXY_SSL_HEADER=1` only if your trusted TLS reverse proxy supplies the forwarded protocol header. Use a unique secret key and database password; do not commit the file. The included production overlay retains the existing PostgreSQL service and named data volume, adds a non-root Gunicorn application service, and binds the app to loopback for a separate TLS reverse proxy:
+Set `DJANGO_TRUST_PROXY_SSL_HEADER=1` only if your trusted TLS reverse proxy supplies the forwarded protocol header. The template's `POSTGRES_HOST=db` is the internal Compose service hostname. Before validation, replace all placeholders and confirm the host and HTTPS CSRF origin are the real deployment values. Compose requires nonempty `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD`; production Django also requires `POSTGRES_HOST`, which the Compose application service sets to `db`. Optional `POSTGRES_PORT`, `POSTGRES_CONN_MAX_AGE`, `WEB_PORT`, `WEB_CONCURRENCY`, and `DJANGO_TRUST_PROXY_SSL_HEADER` have defaults in the template. The actual `.env.production` is ignored by Git; do not commit or share it. The included production overlay retains the existing PostgreSQL service and named data volume, adds a non-root Gunicorn application service, and binds the app to loopback for a separate TLS reverse proxy:
 
 ```powershell
 docker compose --env-file .env.production -f docker-compose.yml -f docker-compose.production.yml config --quiet
@@ -141,6 +145,18 @@ Adapt the Compose file arguments to the production overlay when appropriate. Pro
 - Django and application logs go to stderr with timestamps and levels. Do not add request-body or credential logging.
 - No media upload fields currently exist. If uploads are introduced later, configure private media storage and access controls before accepting production uploads.
 - PostgreSQL host ports in the development Compose file bind to `127.0.0.1`; do not change this to a public bind without a network/security review.
+
+## Troubleshooting
+
+| Symptom | Checks |
+| --- | --- |
+| `docker` is not recognized | Install/start Docker Desktop, open a new PowerShell session, then check `docker --version` and `docker compose version`. |
+| Django says a secret is missing | Confirm `.env` exists for local development and `DJANGO_ENV=development`; confirm the secret variable is nonempty without printing it. Production must receive environment variables from the deployment environment. |
+| PostgreSQL connection refused | Run `docker compose ps` and `docker compose logs db`; confirm `POSTGRES_HOST=127.0.0.1` and the configured host port for local development. In the Compose application service, the database host must be `db`. |
+| Invalid host or CSRF origin | Set `DJANGO_ALLOWED_HOSTS` to hostnames only and `DJANGO_CSRF_TRUSTED_ORIGINS` to full HTTPS origins in production. Do not add `*` to production allowed hosts. |
+| Static asset missing | Run `python manage.py collectstatic --noinput`; check that `STATIC_ROOT` is writable and that production starts with the manifest generated by collectstatic. |
+| HTTPS redirect loop behind a proxy | Set `DJANGO_TRUST_PROXY_SSL_HEADER=1` only after confirming the trusted proxy removes client-supplied forwarded-protocol headers and sets `X-Forwarded-Proto`. |
+| Production deployment check reports HSTS warnings | HSTS subdomain and preload flags are intentionally off until every relevant subdomain is HTTPS-only and the operator explicitly accepts browser preload implications. |
 
 ## Validation
 
